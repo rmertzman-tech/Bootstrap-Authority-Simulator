@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bootstrap Authority Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .progress-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+        .choice-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .choice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        #narrative-text {
+            min-height: 150px;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <div id="app-container" class="w-full max-w-2xl mx-auto">
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-4xl font-bold text-white mb-4">Bootstrap Authority Simulator</h1>
+            <p class="text-gray-400 mb-8">Experience how normative authority is developed through demonstrated competence, not credentials.</p>
+            <div class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-semibold text-white mb-4">Choose Your Scenario & Role</h2>
+                <div id="scenario-buttons" class="space-y-3">
+                    <button data-scenario="nfl" class="scenario-btn w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-left">
+                        <strong class="block text-lg">The NFL CTE Crisis</strong>
+                        <span class="font-normal text-blue-200">Role: A Former Player's Spouse</span>
+                    </button>
+                     <button data-scenario="greenbelt" class="scenario-btn w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg text-left">
+                        <strong class="block text-lg">The Green Belt Movement</strong>
+                        <span class="font-normal text-green-200">Role: A Village Woman</span>
+                    </button>
+                     <button data-scenario="platformcoop" class="scenario-btn w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-4 rounded-lg text-left">
+                        <strong class="block text-lg">The Platform Cooperative</strong>
+                        <span class="font-normal text-yellow-200">Role: A Freelance Photographer</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulation Screen -->
+        <div id="simulation-screen" class="hidden">
+            <header class="mb-6">
+                <h1 id="sim-title" class="text-2xl font-bold text-white"></h1>
+                <p id="sim-role" class="text-blue-400"></p>
+            </header>
+
+            <!-- Stats Panel -->
+            <div class="bg-gray-800 p-4 rounded-lg shadow-md mb-6 space-y-4">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <h3 class="font-semibold text-white">Bootstrap Authority</h3>
+                        <span id="authority-score" class="font-bold text-lg text-blue-400">10</span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-4">
+                        <div id="authority-bar" class="bg-blue-500 h-4 rounded-full progress-bar-fill" style="width: 10%;"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <div>
+                        <h4 class="font-semibold text-gray-300 mb-1">Evidence Assessment</h4>
+                        <div class="w-full bg-gray-700 rounded-full h-2.5">
+                            <div id="evidence-bar" class="bg-purple-500 h-2.5 rounded-full progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-300 mb-1">Sustained Engagement</h4>
+                        <div class="w-full bg-gray-700 rounded-full h-2.5">
+                            <div id="engagement-bar" class="bg-green-500 h-2.5 rounded-full progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-300 mb-1">Value Creation</h4>
+                        <div class="w-full bg-yellow-500 rounded-full h-2.5">
+                            <div id="value-bar" class="bg-yellow-400 h-2.5 rounded-full progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Narrative & Choices -->
+            <main class="bg-gray-800 p-6 rounded-lg shadow-lg">
+                <p id="narrative-text" class="text-gray-300 leading-relaxed mb-6"></p>
+                <div id="choices-container" class="space-y-3">
+                    <!-- Choice buttons will be added here -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- DOM ELEMENTS ---
+    const startScreen = document.getElementById('start-screen');
+    const simulationScreen = document.getElementById('simulation-screen');
+    const scenarioButtons = document.getElementById('scenario-buttons');
+    
+    const simTitleEl = document.getElementById('sim-title');
+    const simRoleEl = document.getElementById('sim-role');
+    
+    const authorityScoreEl = document.getElementById('authority-score');
+    const authorityBarEl = document.getElementById('authority-bar');
+    const evidenceBarEl = document.getElementById('evidence-bar');
+    const engagementBarEl = document.getElementById('engagement-bar');
+    const valueBarEl = document.getElementById('value-bar');
+
+    const narrativeTextEl = document.getElementById('narrative-text');
+    const choicesContainerEl = document.getElementById('choices-container');
+
+    // --- GAME STATE ---
+    let state = {};
+    let currentScenario = '';
+
+    const resetState = () => {
+        state = {
+            authority: 10,
+            evidence: 0,
+            engagement: 0,
+            value: 0,
+            maxCompetence: 60 // Increased max for longer stories
+        };
+    };
+
+    // --- STORY DATA ---
+    const story = {
+        nfl: {
+            title: "The NFL CTE Crisis",
+            role: "A Former Player's Spouse",
+            start: 'event1',
+            events: {
+                'event1': { text: "Months after your husband's tragic death, you receive a call from a forensic pathologist, Dr. Omalu. He has discovered a degenerative brain disease—CTE—in your husband's tissue. He believes it's linked to his football career and asks for your permission to publish his findings, which will bring your family's story into the public eye.", choices: [ { text: "Consent and offer your full support. His story must be told.", nextId: 'event2_a', effects: { authority: 10, evidence: 10, engagement: 5 } }, { text: "Consent, but ask to remain anonymous for now.", nextId: 'event2_b', effects: { authority: 5, evidence: 5 } }, { text: "Refuse. This is a private matter and you fear the backlash.", nextId: 'end_early', effects: { authority: -5 } } ] },
+                'event2_a': { text: "Your public support galvanizes the research. An investigative journalist contacts you, wanting to write a major story that will expose the issue nationally. He warns you that the NFL will likely try to discredit you and the research. The attention will be intense.", choices: [ { text: "Agree to the interview. The public needs to know the truth.", nextId: 'event3', effects: { authority: 15, value: 15, engagement: 5 } }, { text: "Decline the interview, but connect the journalist with the scientist.", nextId: 'event3', effects: { authority: 5, value: 10 } } ] },
+                'event2_b': { text: "The research is published but struggles to gain traction without a human story. An investigative journalist eventually uncovers your involvement and asks for an interview, promising to handle your story with care. The NFL will surely notice.", choices: [ { text: "Agree to the interview. It's time to step forward.", nextId: 'event3', effects: { authority: 10, value: 10, engagement: 5 } }, { text: "Refuse again. You are not ready for this fight.", nextId: 'end_medium', effects: { authority: -5 } } ] },
+                'event3': { text: "The story causes a firestorm. A group of lawyers wants to launch a class-action lawsuit, while the scientists worry an aggressive legal battle could scare other families away from donating brains for crucial research. The two groups are at odds, and both look to you for guidance.", choices: [ { text: "Mediate. Propose a strategy that uses legal pressure to aid the science.", nextId: 'event4', effects: { authority: 20, value: 15, evidence: 10, engagement: 10 } }, { text: "Side with the lawyers. It's time for aggressive action and accountability.", nextId: 'end_medium_high', effects: { authority: 10, evidence: -5, engagement: 5 } }, { text: "Side with the scientists. The research is the most important thing.", nextId: 'end_medium_low', effects: { authority: 10, evidence: 15, value: -5 } } ] },
+                'event4': { text: "Your ability to create value for all contributors was crucial. The unified network forced the NFL to change its policies. Now, a new group of lawyers wants to launch aggressive lawsuits that could secure large payouts but risk alienating the scientific community by subpoenaing their research data.", choices: [ { text: "Protect the network. Publicly state that these tactics threaten the long-term goal of research for all.", nextId: 'end_final_high', effects: { authority: 10, value: 15, engagement: 10 } }, { text: "Support the new lawsuits. More families deserve compensation, even if it causes friction.", nextId: 'end_final_medium', effects: { authority: -5, value: -10 } }, { text: "Disengage. You've won your battle and step back from this new conflict.", nextId: 'end_final_low', effects: { authority: -10, engagement: -15 } } ]},
+                'end_early': { text: "Your refusal creates a significant roadblock. The research is delayed for years, and the connection between football and CTE remains in the shadows. Your potential to build authority and drive change was not realized.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium': { text: "Your reluctance to engage publicly means the movement struggles to find its footing. While others eventually carry the torch, the network is less effective without your powerful moral voice. Change is slow and hard-won.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium_low': { text: "You championed the science, which flourished. However, without strong legal or public pressure, the NFL was able to ignore the findings for years. Your focused approach was valuable but lacked the multi-pronged strategy needed for rapid change.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium_high': { text: "The lawsuit created headlines and forced a financial settlement, but the adversarial approach alienated some scientists and families. The network became fractured, and while some progress was made, a more unified front could have achieved more.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_low': { text: "By disengaging, you created a leadership vacuum. The network fractured into competing interests—lawyers versus scientists—and the unified front that forced the initial change dissolved. Progress stalled.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_medium': { text: "Your support for the aggressive lawsuits led to a few large payouts but severely damaged the trust with the scientific community. The brain bank program slowed, hindering future research and long-term prevention goals.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_high': { text: "Your intervention preserved the network's integrity. You demonstrated that true authority lies in sustaining the shared goal over individual interests. The network remained a powerful, unified force for change for years to come.", choices: [{ text: "Play Again", nextId: 'restart' }] }
+            }
+        },
+        greenbelt: {
+            title: "The Green Belt Movement",
+            role: "A Village Woman",
+            start: 'event1',
+            events: {
+                'event1': { text: "You and the other women in your village notice the streams are drying up and you must walk farther for firewood. You realize it's connected to the deforestation on the nearby hills. What is your first step?", choices: [ { text: "Organize the local women to plant native trees in a small, protected nursery.", nextId: 'event2_a', effects: { authority: 10, engagement: 10, value: 5 } }, { text: "Protest at the local government office, demanding they stop the deforestation.", nextId: 'event2_b', effects: { authority: 5, engagement: 5 } }, { text: "Do nothing. This problem is too big for a few women to solve.", nextId: 'end_early', effects: {} } ] },
+                'event2_a': { text: "Your nursery is a success! The saplings are healthy. A government forestry official visits. He is impressed but suggests you should plant the fast-growing, non-native trees his department recommends, as they will show results faster.", choices: [ { text: "Respectfully decline, explaining that native trees are better for the local ecosystem and water retention.", nextId: 'event3', effects: { authority: 10, evidence: 15, engagement: 5 } }, { text: "Agree to his suggestion. His expertise and support could be valuable.", nextId: 'event3_fail', effects: { authority: 5, evidence: -10 } } ] },
+                'event2_b': { text: "Your protest is ignored by the local officials, who dismiss you. However, a representative from an international NGO hears about your efforts and offers a small grant to help your cause.", choices: [ { text: "Accept the grant and use it to start a community tree nursery.", nextId: 'event3', effects: { authority: 10, value: 10, engagement: 5 } }, { text: "Use the grant to organize a larger, more disruptive protest.", nextId: 'end_medium', effects: { authority: 5, engagement: -5 } } ] },
+                'event3': { text: "Your small-scale success has inspired neighboring villages. An international environmental organization wants to fund a massive expansion, but they want to manage the project and bring in their own experts. This could accelerate the work but would reduce the control of the local women.", choices: [ { text: "Insist on a partnership where the women retain control over local projects, using the funding for support.", nextId: 'event4', effects: { authority: 20, value: 15, engagement: 10 } }, { text: "Accept their terms. Their resources are too great to pass up.", nextId: 'end_medium_high', effects: { authority: 10, value: -10 } } ] },
+                'event4': { text: "Your movement has become a national success, earning you international recognition. A charismatic politician wants to make your movement a centerpiece of their administration, offering significant government resources but demanding the movement align with their party's platform.", choices: [ { text: "Accept government support but publicly state the movement will remain non-partisan to preserve its authenticity.", nextId: 'end_final_high', effects: { authority: 15, value: 10, engagement: 5 } }, { text: "Formally align with the politician's party to gain maximum resources and influence.", nextId: 'end_final_medium', effects: { authority: -10, value: -15 } }, { text: "Reject all government support, fearing it will corrupt the grassroots mission.", nextId: 'end_final_low', effects: { authority: 5, engagement: -10 } } ] },
+                'event3_fail': { text: "The non-native trees grow quickly but damage the soil and don't help the streams recover. The community loses faith in the project. Your authority is diminished because you ignored local evidence.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_early': { text: "The deforestation continues unabated. The environmental problems worsen, and the community's potential to solve its own problems remains untapped.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium': { text: "The larger protests lead to arrests and government backlash. The NGO withdraws its support, and the movement is crushed before it can demonstrate its effectiveness. Your authority fades.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium_high': { text: "The project expands rapidly and plants many trees, but without community ownership, many saplings die from neglect. The network becomes a top-down charity, not a grassroots movement. Your initial authority is co-opted.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_low': { text: "By rejecting all support, you preserved the movement's purity but missed a critical opportunity to scale its impact. The movement remained small and local, unable to influence the national policies driving deforestation.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_medium': { text: "The movement became a political tool. When the politician's party lost power in the next election, your funding was cut, and your work was branded as partisan. The network's authenticity and broad support were lost.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_high': { text: "Your skillful navigation of politics allowed the movement to access resources without being co-opted. You demonstrated that it's possible to work with power while holding it accountable, cementing your authority as a leader who serves the network's goal above all else.", choices: [{ text: "Play Again", nextId: 'restart' }] }
+            }
+        },
+        platformcoop: {
+            title: "The Platform Cooperative",
+            role: "A Freelance Photographer",
+            start: 'event1',
+            events: {
+                'event1': { text: "You and other photographers are frustrated with the high commissions and opaque algorithms of major stock photo platforms. A small group proposes starting a new platform, a cooperative owned and run by the photographers themselves.", choices: [ { text: "Commit fully. Help write the bylaws and recruit other photographers.", nextId: 'event2_a', effects: { authority: 10, engagement: 10, value: 5 } }, { text: "Join as a member, but wait to see if it succeeds before committing more time.", nextId: 'event2_b', effects: { authority: 5 } }, { text: "Dismiss the idea. It's impossible to compete with the big platforms.", nextId: 'end_early', effects: {} } ] },
+                'event2_a': { text: "The co-op is growing, but it's struggling to compete. A venture capital firm offers a large investment that would allow you to out-market competitors, but they demand several seats on the board and a shift away from the one-member, one-vote structure.", choices: [ { text: "Reject the offer. Preserving democratic control is the core mission.", nextId: 'event3', effects: { authority: 15, engagement: 10 } }, { text: "Accept the investment. The co-op can't succeed if it goes bankrupt.", nextId: 'end_medium_fail', effects: { authority: -10, value: -10 } } ] },
+                'event2_b': { text: "The co-op launches but struggles with member engagement. Key decisions are being made by a small, overworked group. The co-op's future is uncertain unless more members step up.", choices: [ { text: "Volunteer to lead the marketing committee and rally other passive members.", nextId: 'event3', effects: { authority: 10, engagement: 15, value: 10 } }, { text: "Remain on the sidelines. It's not your responsibility to fix it.", nextId: 'end_medium', effects: { authority: -5 } } ] },
+                'event3': { text: "The co-op is financially stable but not growing fast. A debate emerges: should you lower photo quality standards to accept more photographers and grow the catalog, or maintain high standards to protect the brand's premium reputation, even if it means slower growth?", choices: [ { text: "Argue for high standards, creating long-term value for the members.", nextId: 'event4', effects: { authority: 10, evidence: 10, value: 10 } }, { text: "Argue for lower standards to accelerate growth and revenue.", nextId: 'end_medium_high', effects: { authority: 5, value: -5 } } ] },
+                'event4': { text: "Your commitment to quality has paid off, and the co-op is a respected brand. Now, a massive corporate competitor, seeing your success, offers to acquire the co-op for a price that would make every photographer-member wealthy.", choices: [ { text: "Lead the campaign to reject the buyout, arguing the mission is more valuable than a payout.", nextId: 'end_final_high', effects: { authority: 15, value: 15, engagement: 10 } }, { text: "Advocate for accepting the offer. The financial security is too good to pass up.", nextId: 'end_final_medium', effects: { authority: -10, value: -15 } }, { text: "Remain neutral and let the members decide without your influence.", nextId: 'end_final_low', effects: { authority: -5, engagement: -10 } } ] },
+                'end_early': { text: "You continue to work for the big platforms, and the idea for a cooperative fades away. The problems of high fees and lack of control persist.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium': { text: "Without broad participation, the co-op stagnates. It survives as a niche project but never becomes a true alternative to the corporate platforms, failing to build significant collective authority.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium_fail': { text: "The investors use their board seats to push for profit maximization. Commissions are raised, democratic control is eroded, and the co-op becomes just another corporate platform. The original mission is lost.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_medium_high': { text: "The lower standards increase revenue in the short term, but the brand's reputation suffers. Top-tier photographers leave, and the co-op is forced to compete on price, not quality. It survives, but its authority is weakened.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_low': { text: "Without your leadership, the members vote to accept the buyout. The immediate financial gain is celebrated, but the democratic alternative you worked to build is absorbed by the very system it was meant to challenge.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_medium': { text: "You pushed for the buyout, and it was accepted. While members are financially secure, the mission is over. The co-op is dismantled, and your authority as a leader of a democratic alternative vanishes.", choices: [{ text: "Play Again", nextId: 'restart' }] },
+                'end_final_high': { text: "Your passionate defense of the mission inspires the members to reject the buyout. The co-op remains a beacon of democratic enterprise, and your authority is solidified as a leader who prioritizes long-term value and purpose over short-term gain.", choices: [{ text: "Play Again", nextId: 'restart' }] }
+            }
+        }
+    };
+
+    // --- GAME LOGIC ---
+
+    const startGame = (scenario) => {
+        currentScenario = scenario;
+        resetState();
+        
+        simTitleEl.textContent = story[currentScenario].title;
+        simRoleEl.textContent = `Your Role: ${story[currentScenario].role}`;
+        
+        startScreen.classList.add('hidden');
+        simulationScreen.classList.remove('hidden');
+        
+        updateUI();
+        showEvent(story[currentScenario].start);
+    };
+
+    const showEvent = (eventId) => {
+        if (eventId === 'restart') {
+            simulationScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            return;
+        }
+
+        const event = story[currentScenario].events[eventId];
+        narrativeTextEl.textContent = event.text;
+        choicesContainerEl.innerHTML = '';
+
+        event.choices.forEach(choice => {
+            const button = document.createElement('button');
+            button.className = 'choice-btn w-full bg-gray-700 hover:bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg text-left';
+            button.textContent = choice.text;
+            button.onclick = () => selectChoice(choice);
+            choicesContainerEl.appendChild(button);
+        });
+    };
+
+    const selectChoice = (choice) => {
+        if (choice.effects) {
+            state.authority += choice.effects.authority || 0;
+            state.evidence += choice.effects.evidence || 0;
+            state.engagement += choice.effects.engagement || 0;
+            state.value += choice.effects.value || 0;
+        }
+
+        state.authority = Math.max(0, state.authority);
+        state.evidence = Math.max(0, state.evidence);
+        state.engagement = Math.max(0, state.engagement);
+        state.value = Math.max(0, state.value);
+
+        updateUI();
+        showEvent(choice.nextId);
+    };
+
+    const updateUI = () => {
+        authorityScoreEl.textContent = state.authority;
+        authorityBarEl.style.width = `${Math.min(100, state.authority)}%`;
+        evidenceBarEl.style.width = `${(state.evidence / state.maxCompetence) * 100}%`;
+        engagementBarEl.style.width = `${(state.engagement / state.maxCompetence) * 100}%`;
+        valueBarEl.style.width = `${(state.value / state.maxCompetence) * 100}%`;
+    };
+
+    // --- INITIALIZATION ---
+    scenarioButtons.addEventListener('click', (e) => {
+        const button = e.target.closest('.scenario-btn');
+        if (button) {
+            startGame(button.dataset.scenario);
+        }
+    });
+});
+</script>
+</body>
+</html>
